@@ -99,7 +99,7 @@ text{pointer-events:none}
     <div class="pnl" id="pE"><b>E</b><button data-u="e" title="전기 배선 되돌리기">↶</button><button data-r="e" title="다시">↷</button></div>
     <div class="pnl"><b>P</b><button data-u="p" title="공압 배관 되돌리기">↶</button><button data-r="p" title="다시">↷</button></div>
   </div>
-  <div id="bubble"><button id="delBtn">🗑 삭제</button></div>
+  <div id="bubble"><button id="rotBtn" style="background:#2c6fe0;margin-right:6px">⟳ 회전</button><button id="delBtn">🗑 삭제</button></div>
 </div>
 <div id="tools">
   <div class="tb" data-pop="pAct">작동기</div>
@@ -538,7 +538,7 @@ TYPES.gauge={w:56,h:66,movable:true,deletable:true,name:'압력 게이지',init:
 };
 /* 리미트 스위치: 로드 끝(헤드)이 롤러에 닿으면 동작. C-NO / C-NC */
 const LS_RY=6,lsRX=p=>p.dir==='R'?44:14;
-function lsHit(p){const rx=p.x+lsRX(p),ry=p.y+LS_RY;
+function lsHit(p){const L=lp(p,lsRX(p),LS_RY),rx=L.x,ry=L.y;
   for(const c of parts){const T=TYPES[c.type];if(!T.cyl||!RT[c.id])continue;const ex=c.x+306+RT[c.id].pos*232;
     if(rx>=ex-14&&rx<=ex+52&&ry>=c.y+4&&ry<=c.y+57)return true;}return false;}
 TYPES.sensor={w:58,h:80,movable:true,deletable:true,name:'리미트 스위치',nm:p=>p.dir==='R'?'리미트 스위치(오른쪽 레버)':'리미트 스위치(왼쪽 레버)',init:()=>({hit:false}),
@@ -683,7 +683,7 @@ function proxType(cap){return{w:70,h:74,movable:true,deletable:true,name:cap?'�
     vbody(g,4,14,62,60);tx(g,35,30,cap?'Capacitive sensor':'Inductive sensor',{'font-size':5.5,'text-anchor':'middle',fill:'#333','font-weight':700});
     tx(g,14,52,'24V',{'font-size':5.5,'text-anchor':'middle'});tx(g,35,52,'OUTPUT',{'font-size':5.5,'text-anchor':'middle'});tx(g,56,52,'0V',{'font-size':5.5,'text-anchor':'middle'});
     const led=el('circle',{cx:35,cy:40,r:3.5,fill:'#1a3a1a',stroke:'#000'},g);tx(g,10,24,p.label,{'font-size':6,fill:'#556','font-weight':700});return {led};},
-  update(p,rt){rt.det=!!cylNear(p.x+35,p.y,4,14);},
+  update(p,rt){const f=lp(p,35,0);rt.det=!!cylNear(f.x,f.y,4,14);},
   render(p,rt){setA(rt.refs.led,'fill',rt.det&&rt.L.pw?'#3cff6a':rt.det?'#2a6a2a':'#1a3a1a');},
   loads:()=>[{a:'pp',b:'nn',k:'pw'}],
   contacts:(p,rt)=>rt.L.pw&&rt.det?[['pp','out']]:[]
@@ -704,7 +704,16 @@ function drawTerm(g,p,t){const id=p.id+'.'+t.k,kind=t.kind||'e',r=t.r||(kind==='
   TERMEL[id]=el('circle',{r:r+3.5,fill:'none',stroke:'#ffd400','stroke-width':2.5,opacity:0},gg);
   if(t.lab)tx(g,t.x+r*.75,t.y-r*.75,t.lab,{'font-size':5,fill:'#555'});
   TDEF[id]={part:p,t:Object.assign({kind,r},t)};if(t.bus==='+')BUSP.push(id);if(t.bus==='-')BUSN.push(id);if(t.bus){const G=BUSG[p.id]||(BUSG[p.id]={'+':[],'-':[]});G[t.bus].push(id);}}
-function buildPart(p){const T=TYPES[p.type];const g=el('g',{'data-part':p.id,transform:`translate(${p.x},${p.y})`},L_parts);if(T.movable)g.setAttribute('class','mv');
+/* 회전: p.rot = 0/90/180/270 (부품 가운데 기준). 부품 안 좌표 → 판 좌표 */
+const canRot=p=>{const T=TYPES[p.type];return !!(T&&T.movable&&!T.cyl);};
+function lp(p,x,y){const r=((p.rot||0)%360+360)%360;if(!r)return {x:p.x+x,y:p.y+y};const T=TYPES[p.type],cx=T.w/2,cy=T.h/2,dx=x-cx,dy=y-cy;
+  const [c,s]=r===90?[0,1]:r===180?[-1,0]:r===270?[0,-1]:[Math.cos(r*Math.PI/180),Math.sin(r*Math.PI/180)];
+  return {x:p.x+cx+dx*c-dy*s,y:p.y+cy+dx*s+dy*c};}
+function partTf(p){const T=TYPES[p.type],r=p.rot||0;return `translate(${p.x},${p.y})`+(r?` rotate(${r} ${T.w/2} ${T.h/2})`:'');}
+function partTop(p){const T=TYPES[p.type],r=(p.rot||0)%180;return r?p.y+T.h/2-T.w/2:p.y;}
+function rotatePart(p,dir){if(!canRot(p))return;p.rot=(((p.rot||0)+dir*90)%360+360)%360;const rt=RT[p.id];if(rt&&rt.g)rt.g.setAttribute('transform',partTf(p));
+  renderWires();save();flash(`${TYPES[p.type].name} 회전 ${p.rot}°`);}
+function buildPart(p){const T=TYPES[p.type];const g=el('g',{'data-part':p.id,transform:partTf(p)},L_parts);if(T.movable)g.setAttribute('class','mv');
   let rt=RT[p.id];if(!rt||rt._type!==p.type)rt=Object.assign({_type:p.type,L:{}},T.init?T.init(p):{});
   RT[p.id]=rt;rt.g=g;rt.refs=T.draw(g,p)||{};
   for(const t of T.terms(p))drawTerm(g,p,t);}
@@ -712,7 +721,7 @@ function rebuild(){L_parts.innerHTML='';TDEF={};TERMEL={};BUSP=[];BUSN=[];BUSG={
   const keep={};for(const p of parts){buildPart(p);keep[p.id]=1;}for(const k in RT)if(!keep[k])delete RT[k];
   wires=wires.filter(w=>TDEF[w.a]&&TDEF[w.b]);pending=null;updPending();select(null);renderWires();}
 const partById=id=>parts.find(p=>p.id===id);
-function termPos(id){const d=TDEF[id];return {x:d.part.x+d.t.x,y:d.part.y+d.t.y};}
+function termPos(id){const d=TDEF[id];return lp(d.part,d.t.x,d.t.y);}
 
 /* ===== 배선 ===== */
 function wireColor(w){if(w.kind==='p')return '#2c6fe0';if(w.color)return w.color;const a=TDEF[w.a].t,b=TDEF[w.b].t;return (a.col==='b'||b.col==='b')?'#2a52d8':'#d92b2b';}
@@ -985,6 +994,7 @@ function freeSpot(w,h){const boxes=parts.filter(q=>TYPES[q.type].movable).map(q=
 const bubble=$('bubble');
 function select(s){sel=s;if(!s)bubble.style.display='none';setTimeout(drawFlow,0);}
 function showBubble(x,y){bubble.style.left=((x-tcam.x)*tcam.s)+'px';bubble.style.top=((y-tcam.y)*tcam.s)+'px';bubble.style.display='block';}
+$('rotBtn').onclick=()=>{if(!sel||sel.t!=='p')return;const p=partById(sel.id);if(p){rotatePart(p,1);showBubble(p.x+TYPES[p.type].w/2,partTop(p));}};
 $('delBtn').onclick=()=>{if(!sel)return;
   if(sel.t==='w'){const w=wires.find(q=>q.id===sel.id);if(w){wires=wires.filter(q=>q!==w);hist(w.kind,{op:'del',w});flash('선을 지웠어요 (E/P ↶ 로 되돌리기)');}}
   else{const p=partById(sel.id);if(p){parts=parts.filter(q=>q!==p);flash(`${p.label} 부품을 지웠어요`);}}
@@ -993,7 +1003,7 @@ $('delBtn').onclick=()=>{if(!sel)return;
 /* ===== 입력 ===== */
 const wrap=$('wrap');
 function pt(e){const r=wrap.getBoundingClientRect();return {x:(e.clientX-r.left)/tcam.s+tcam.x,y:(e.clientY-r.top)/tcam.s+tcam.y};}
-function nearestTerm(q,maxd){let best=null,bd=maxd;for(const id in TDEF){const d=TDEF[id],x=d.part.x+d.t.x,y=d.part.y+d.t.y,dd=Math.hypot(q.x-x,q.y-y);if(dd<bd){bd=dd;best=id;}}return best;}
+function nearestTerm(q,maxd){let best=null,bd=maxd;for(const id in TDEF){const d=TDEF[id],{x,y}=lp(d.part,d.t.x,d.t.y),dd=Math.hypot(q.x-x,q.y-y);if(dd<bd){bd=dd;best=id;}}return best;}
 function doAct(act,p,e){
   if(act==='power'){S.power=!S.power;if(!S.power)clearLoads();flash(S.power?'전원 ON (DC 24V)':'전원 OFF');}
   else if(act==='air'){S.air=!S.air;flash(S.air?`공기 공급 열림 (${S.reg} bar)`:'공기 공급 닫힘');}
@@ -1036,7 +1046,7 @@ svg.addEventListener('pointermove',e=>{
   if(rodDrag&&e.pointerId===rodDrag.id){const q=pt(e);RT[rodDrag.p.id].pos=clamp(rodDrag.p0+(q.x-rodDrag.sx)/232,0,1);return;}
   if(drag&&e.pointerId===drag.id){const q=pt(e);if(!drag.moved){if(Math.hypot(q.x-drag.sx,q.y-drag.sy)<5)return;drag.moved=true;select(null);}
     const T=TYPES[drag.p.type];drag.p.x=Math.round(clamp(q.x-drag.ox,0,W-T.w));drag.p.y=Math.round(clamp(q.y-drag.oy,268,H-T.h));
-    RT[drag.p.id].g.setAttribute('transform',`translate(${drag.p.x},${drag.p.y})`);renderWires();return;}
+    RT[drag.p.id].g.setAttribute('transform',partTf(drag.p));renderWires();return;}
   if(pan&&e.pointerId===pan.id){if(!pan.moved&&Math.hypot(e.clientX-pan.x,e.clientY-pan.y)<8)return;if(!pan.moved){pan.moved=true;if(sel){select(null);renderWires();}}setCam({s:pan.c0.s,x:pan.c0.x-(e.clientX-pan.x)/pan.c0.s,y:pan.c0.y-(e.clientY-pan.y)/pan.c0.s});return;}
   if(pending){const q=pt(e);if(conn&&e.pointerId===conn.id&&Math.hypot(q.x-conn.sx,q.y-conn.sy)>8)conn.moved=true;
     if((conn&&conn.moved)||e.pointerType==='mouse'){const a=termPos(pending);rubber.setAttribute('d',`M${a.x},${a.y} L${q.x},${q.y}`);rubber.setAttribute('display','');}}
@@ -1045,9 +1055,9 @@ function endPtr(e){if(rodDrag&&rodDrag.id===e.pointerId){const rt=RT[rodDrag.p.i
   ptrs.delete(e.pointerId);if(ptrs.size<2&&pinch){pinch=null;commitCam();}
   const f=presses.get(e.pointerId);if(f){f();presses.delete(e.pointerId);}
   if(conn&&conn.id===e.pointerId){if(conn.moved)showHov(null);if(conn.moved){const t=nearestTerm(pt(e),13);if(t&&t!==conn.from)addWire(conn.from,t);pending=null;updPending();}conn=null;}
-  if(drag&&drag.id===e.pointerId){if(drag.moved)save();else{const T=TYPES[drag.p.type];if(T.deletable){sel={t:'p',id:drag.p.id};showBubble(drag.p.x+T.w/2,drag.p.y);}}drag=null;}
+  if(drag&&drag.id===e.pointerId){if(drag.moved)save();else{const T=TYPES[drag.p.type];if(T.deletable){sel={t:'p',id:drag.p.id};$('rotBtn').style.display=canRot(drag.p)?'':'none';showBubble(drag.p.x+T.w/2,partTop(drag.p));}}drag=null;}
   if(pan&&pan.id===e.pointerId){const P=pan;pan=null;if(P.moved)commitCam();if(!P.moved&&e.type==='pointerup'){
-    if(P.wire&&!pending){sel={t:'w',id:P.wire};renderWires();showBubble(P.q.x,P.q.y);drawFlow();}
+    if(P.wire&&!pending){sel={t:'w',id:P.wire};$('rotBtn').style.display='none';renderWires();showBubble(P.q.x,P.q.y);drawFlow();}
     else{if(pending){pending=null;updPending();flash('연결 취소');}if(sel){select(null);renderWires();}}}}}
 svg.addEventListener('pointerleave',()=>{if(flowHover){flowHover=null;drawFlow();}showHov(null);});
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
@@ -1076,7 +1086,11 @@ function pinchMove(P,a,b){const r=wrap.getBoundingClientRect(),mx=(a.x+b.x)/2-r.
   const s=clamp(P.c0.s*Math.hypot(a.x-b.x,a.y-b.y)/P.d,sMin(),sMax());setCam({s,x:P.bx-mx/s,y:P.by-my/s});}
 function fit(){setCam({s:sFit(),x:0,y:0},true);}
 let wheelT=0;
-wrap.addEventListener('wheel',e=>{e.preventDefault();if(sel){select(null);renderWires();}
+let rotWheelT=0;
+wrap.addEventListener('wheel',e=>{e.preventDefault();
+  if(e.ctrlKey||e.metaKey){const pg=e.target.closest&&e.target.closest('[data-part]'),p=pg?partById(pg.dataset.part):null;
+    if(p&&canRot(p)){const now=performance.now();if(now>rotWheelT&&Math.abs(e.deltaY)>0.5){rotWheelT=now+180;rotatePart(p,e.deltaY>0?1:-1);if(sel&&sel.id===p.id){select(null);}}return;}}
+  if(sel){select(null);renderWires();}
   const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?vh():1);
   setCam(zoomAt(Math.exp(-clamp(dy,-120,120)*(e.ctrlKey?0.01:0.0018)),e.clientX,e.clientY));
   clearTimeout(wheelT);wheelT=setTimeout(commitCam,160);},{passive:false});
