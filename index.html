@@ -509,11 +509,21 @@ TYPES.flow={w:96,h:62,movable:true,deletable:true,name:'일방향유량제어',i
   terms:()=>[{k:'1',x:8,y:40,kind:'p'},{k:'2',x:88,y:40,kind:'p'}],
   draw(g,p){el('rect',{x:0,y:0,width:96,height:62,fill:'transparent'},g);vbody(g,14,20,68,40);
     const b=el('g',{'data-act':'thr'},g);el('rect',{x:38,y:0,width:20,height:24,rx:3,fill:'url(#gDark)'},b);ln(b,48,3,48,10,'#ddd',1.5);
-    el('rect',{x:30,y:28,width:36,height:20,fill:'#fff',stroke:'#333','stroke-width':.8},g);
-    el('path',{d:'M42 30 Q48 36 42 42 M54 30 Q48 36 54 42',fill:'none',stroke:'#333','stroke-width':.8},g);ln(g,40,44,56,30,'#333',.8);
-    el('circle',{cx:48,cy:45,r:2,fill:'none',stroke:'#333','stroke-width':.7},g);
-    const t=tx(g,48,57,'',{'font-size':7,'text-anchor':'middle','font-weight':700,fill:'#222'});plab(g,20,34,'1');plab(g,76,34,'2');
-    tx(g,24,54,'1→2 자유',{'font-size':5,fill:'#666'});return {t};},
+    /* 일방향 유량제어밸브 기호: 위 = 가변 교축밸브, 아래 = 체크밸브 (1→2 자유), 병렬 */
+    el('rect',{x:28,y:24,width:40,height:24,fill:'#fff',stroke:'#333','stroke-width':.8},g);
+    const S='#333',W=.8;
+    ln(g,28,36,33,36,S,W);ln(g,63,36,68,36,S,W);          /* 1·2 포트 쪽 연결선 */
+    ln(g,33,30,33,42,S,W);ln(g,63,30,63,42,S,W);          /* 갈라지는 세로선 */
+    ln(g,33,30,63,30,S,W);                                /* 위쪽 길 (교축) */
+    el('path',{d:'M43 26.5 Q48 30.6 53 26.5 M43 33.5 Q48 29.4 53 33.5',fill:'none',stroke:S,'stroke-width':W},g); /* )( 교축 */
+    ln(g,41,35,53.5,25.6,'#222',W);                       /* 가변 화살표 */
+    el('polygon',{points:'55,24.5 51.4,25.4 53.2,27.8',fill:'#222'},g);
+    ln(g,33,42,44,42,S,W);ln(g,52.2,42,63,42,S,W);        /* 아래쪽 길 (체크) */
+    el('polyline',{points:'49,38.6 44,42 49,45.4',fill:'none',stroke:S,'stroke-width':W},g); /* 시트(V) */
+    el('circle',{cx:50,cy:42,r:2.2,fill:'#fff',stroke:S,'stroke-width':W},g);              /* 볼 */
+    for(const [cx,cy] of [[33,36],[63,36]])el('circle',{cx,cy,r:.9,fill:S},g);
+    const t=tx(g,79,56,'',{'font-size':7,'text-anchor':'end','font-weight':700,fill:'#222'});plab(g,20,34,'1');plab(g,76,34,'2');
+    tx(g,17,56,'1→2 자유',{'font-size':5,fill:'#666'});return {t};},
   render(p,rt){setT(rt.refs.t,(p.thr||100)+'%');},
   pneu(p,rt,U,SRC,EXH,THR,FC){FC('1','2',(p.thr||100)/100);}
 };
