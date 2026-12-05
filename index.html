@@ -460,9 +460,9 @@ TYPES.cylDA=cylType(false);TYPES.cylSA=cylType(true);
 
 /* 밸브: ISO 기호 + 실물형 블록 */
 const VC={
-  v52s:{w:150,name:'5/2 편솔',full:'5/2-Way Single Solenoid Valve',sols:[0],ports:{B:[80,33],A:[108,33],P:[68,75]},lab:{A:[124,37],P:[83,79]},r1:[84,13],sym:[94,68]},
-  v52d:{w:190,name:'5/2 양솔',full:'5/2-Way Double Solenoid Valve',sols:[0,1],ports:{B:[80,33],A:[110,33],P:[95,75]},lab:{A:[96,24],B:[66,24],P:[109,79]},r1:[95,13],sym:[120,68]},
-  v32s:{w:136,name:'3/2 편솔',full:'3/2-Way Single Solenoid Valve',sols:[0],ports:{A:[92,33],P:[70,75]},lab:{A:[108,37],P:[85,79]},r1:[112,13],sym:[92,68]}
+  v52s:{w:150,name:'5/2 편솔',full:'5/2-Way Single Solenoid Valve',sols:[0],ports:{B:[80,33],A:[108,33],P:[68,75]},lab:{A:[124,37],P:[83,79]},exh:[[80,11,'S'],[108,11,'R']],sym:[98,66]},
+  v52d:{w:190,name:'5/2 양솔',full:'5/2-Way Double Solenoid Valve',sols:[0,1],ports:{B:[80,33],A:[110,33],P:[95,75]},lab:{A:[96,24],B:[66,24],P:[109,79]},exh:[[80,11,'S'],[110,11,'R']],sym:[124,66]},
+  v32s:{w:136,name:'3/2 편솔',full:'3/2-Way Single Solenoid Valve',sols:[0],ports:{A:[92,33],P:[70,75]},lab:{A:[108,37],P:[85,79]},exh:[[112,13,'R']],sym:[98,68]}
 };
 function valveType(kind){const c=VC[kind],w=c.w;return{w,h:100,movable:true,deletable:true,name:c.name+' 밸브',
   init:()=>(kind==='v52d'?{pos:'b'}:{}),
@@ -480,11 +480,11 @@ function valveType(kind){const c=VC[kind],w=c.w;return{w,h:100,movable:true,dele
       for(let k=0;k<5;k++)ln(gg,x+(i?14:8)+k*6,17,x+(i?14:8)+k*6,49,'#000',1.4,{opacity:.6});ln(gg,x+3,15.5,x+55,15.5,'#777',1);ln(gg,x+(i?2:44),16,x+(i?2:44),50,'#000',2);
       sol.push(el('rect',{x:x-1,y:13,width:60,height:40,rx:5,fill:'none',stroke:'#ffcc00','stroke-width':2.5,opacity:0},gg));
       tx(gg,x+(i?20:40),49,'Y'+(i+1),{'font-size':7,fill:'#ddd','font-weight':700,'text-anchor':'middle'});});
-    el('polygon',{points:hex(c.r1[0],c.r1[1],7),fill:'url(#gBrass)',stroke:'#7a5a12'},g);tx(g,c.r1[0]+11,c.r1[1]+4,'R',{'font-size':9,'font-weight':700,fill:'#222'});
+    for(const [ex,ey,en] of c.exh){el('polygon',{points:hex(ex,ey,7),fill:'url(#gBrass)',stroke:'#7a5a12'},g);el('circle',{cx:ex,cy:ey,r:2.6,fill:'#7a5a12'},g);tx(g,ex+10,ey+4,en,{'font-size':9,'font-weight':700,fill:'#222'});}
     for(const k in c.lab)tx(g,c.lab[k][0],c.lab[k][1],k,{'font-size':10,'font-weight':800,fill:'#1a1a1a'});
     if(!c.lab.B&&c.ports.B)tx(g,c.ports.B[0]-4,58,'B',{'font-size':8,'font-weight':800,fill:'#1a1a1a'});
     const [nm1,nm2]=c.full.split(' Solenoid');tx(g,8,82,nm1,{'font-size':6,fill:'#666'});tx(g,8,90,'Solenoid'+nm2,{'font-size':6,fill:'#666'});
-    const sq=drawSym(g,kind,c.sym[0],c.sym[1]);
+    const sq=kind==='v32s'?isoSym(g,c.sym[0],c.sym[1],['PA','AR'],'sol','spring'):isoSym(g,c.sym[0],c.sym[1],['X5','S5'],'sol',kind==='v52d'?'sol':'spring');
     return {sol,sq};},
   render(p,rt){const R=rt.refs,a=this.act(rt);R.sq.forEach((e,i)=>{const on=(i===0)===a;setA(e,'fill',on?'#cfe6ff':'#fff');setA(e,'stroke',on?'#1f62c9':'#333');setA(e,'stroke-width',on?1.6:.8);});
     ['y1','y2'].forEach((s,i)=>setA(R.sol[i],'opacity',rt.L[s]?1:0));},
@@ -493,16 +493,6 @@ function valveType(kind){const c=VC[kind],w=c.w;return{w,h:100,movable:true,dele
   pneu(p,rt,U,SRC,EXH){const on=this.act(rt);if(kind==='v32s'){on?U('P','A'):EXH('A');}else if(on){U('P','A');EXH('B');}else{U('P','B');EXH('A');}}
 };}
 function hex(x,y,r){let s='';for(let i=0;i<6;i++){const a=Math.PI/3*i;s+=`${(x+r*Math.cos(a)).toFixed(1)},${(y+r*Math.sin(a)).toFixed(1)} `;}return s;}
-function drawSym(g,kind,x0,y0){const q=14,sq=[];const G=el('g',{},g);
-  const box=(x)=>{const r=el('rect',{x,y:y0,width:q,height:q,fill:'#fff',stroke:'#333','stroke-width':.8},G);sq.push(r);return x;};
-  const arr=(x1,y1,x2,y2)=>{ln(G,x1,y1,x2,y2,'#222',.8);const a=Math.atan2(y2-y1,x2-x1);el('polygon',{points:`${x2},${y2} ${x2-3*Math.cos(a-.5)},${y2-3*Math.sin(a-.5)} ${x2-3*Math.cos(a+.5)},${y2-3*Math.sin(a+.5)}`,fill:'#222'},G);};
-  const solb=(x)=>{el('rect',{x,y:y0+3,width:5,height:8,fill:'#fff',stroke:'#333','stroke-width':.8},G);ln(G,x,y0+11,x+5,y0+3,'#333',.7);};
-  const spring=(x)=>{let s='';for(let i=0;i<=6;i++)s+=`${x+i*1.6},${y0+(i%2?3:11)} `;el('polyline',{points:s,fill:'none',stroke:'#333','stroke-width':.8},G);};
-  if(kind==='v32s'){solb(x0-5);const a=box(x0),b=box(x0+q);arr(a+7,y0+q,a+7,y0);arr(b+4,y0,b+10,y0+q);ln(G,b+5,y0+q,b+9,y0+q,'#222',1);spring(b+q);}
-  else{if(kind==='v52d')solb(x0-5);else solb(x0-5);const a=box(x0),b=box(x0+q);
-    arr(a+4,y0+q,a+10,y0);arr(a+10,y0+q-0,a+4,y0+0.01);arr(b+4,y0+q,b+4,y0);arr(b+10,y0,b+10,y0+q);
-    if(kind==='v52d')solb(b+q);else spring(b+q);}
-  return sq;}
 for(const k in VC)TYPES[k]=valveType(k);
 
 TYPES.flow={w:96,h:62,movable:true,deletable:true,name:'일방향유량제어',init:()=>({}),
@@ -567,14 +557,17 @@ function vbody(g,x,y,w,h){el('rect',{x:x+3,y:y+6,width:w,height:h,rx:6,fill:'#00
 function brass(g,x,y,lab){el('polygon',{points:hex(x,y,6),fill:'url(#gBrass)',stroke:'#6a4c0c','stroke-width':.6},g);el('circle',{cx:x,cy:y,r:2.4,fill:'#7a5a12'},g);if(lab)tx(g,x+9,y+3,lab,{'font-size':7,'font-weight':700,fill:'#333'});}
 function plab(g,x,y,t){tx(g,x,y,t,{'font-size':8,'font-weight':800,fill:'#1a1a1a','text-anchor':'middle'});}
 /* ISO 기호: cells = 칸 종류, left/right = 조작 방식 */
-function isoSym(g,x0,y0,cells,left,right){const q=13,G=el('g',{},g),sq=[];
+function isoSym(g,x0,y0,cells,left,right){const q=cells.some(c=>c.endsWith('5'))?18:13,G=el('g',{},g),sq=[];
   const A=(x1,y1,x2,y2)=>{ln(G,x1,y1,x2,y2,'#222',.8);const a=Math.atan2(y2-y1,x2-x1);el('polygon',{points:`${x2},${y2} ${x2-3*Math.cos(a-.5)},${y2-3*Math.sin(a-.5)} ${x2-3*Math.cos(a+.5)},${y2-3*Math.sin(a+.5)}`,fill:'#222'},G);};
   const tee=(x,y,up)=>{ln(G,x,y,x,y+(up?-4:4),'#222',.8);ln(G,x-2.5,y+(up?-4:4),x+2.5,y+(up?-4:4),'#222',.9);};
   cells.forEach((c,i)=>{const x=x0+i*q;sq.push(el('rect',{x,y:y0,width:q,height:q,fill:'#fff',stroke:'#333','stroke-width':.8},G));
     if(c==='PA'){A(x+4,y0+q,x+4,y0);tee(x+9.5,y0+q,true);}
     else if(c==='AR'){A(x+4,y0,x+9.5,y0+q);tee(x+4,y0+q,true);}
     else if(c==='X'){A(x+3,y0+q,x+10,y0);A(x+10,y0+q,x+3,y0+.01);}
-    else if(c==='S'){A(x+3,y0+q,x+3,y0);A(x+10,y0,x+10,y0+q);}});
+    else if(c==='S'){A(x+3,y0+q,x+3,y0);A(x+10,y0,x+10,y0+q);}
+    /* 5/2 (위: A(4)·B(2) / 아래: R(5)·P(1)·S(3)) — X5: P→A, B→S, R 막힘 / S5: P→B, A→R, S 막힘 */
+    else if(c==='X5'){A(x+9,y0+q,x+5.5,y0);A(x+12.5,y0,x+15.5,y0+q);tee(x+2.5,y0+q,true);}
+    else if(c==='S5'){A(x+9,y0+q,x+12.5,y0);A(x+5.5,y0,x+2.5,y0+q);tee(x+15.5,y0+q,true);}});
   const L=x0,Rx=x0+cells.length*q,m=y0+q/2;
   const act=(k,x,dir)=>{const o=dir<0?-1:1,e=dir<0?x-6:x;
     if(k==='sol'){el('rect',{x:e,y:y0+3,width:6,height:7,fill:'#fff',stroke:'#333','stroke-width':.8},G);ln(G,e,y0+10,e+6,y0+3,'#333',.7);}
@@ -625,9 +618,9 @@ for(const k in V3)TYPES[k]=v3Type(k);
 function pv52Type(dbl){return{w:160,h:108,movable:true,deletable:true,name:dbl?'5/2 공압작동밸브(공압 복귀)':'5/2 공압작동밸브(스프링 복귀)',init:()=>({pos:'b'}),
   terms:()=>{const a=[{k:'A',x:64,y:14,kind:'p'},{k:'B',x:96,y:14,kind:'p'},{k:'P',x:80,y:98,kind:'p'},{k:'14',x:9,y:56,kind:'p',r:7}];if(dbl)a.push({k:'12',x:151,y:56,kind:'p',r:7});return a;},
   draw(g,p){el('rect',{x:0,y:0,width:160,height:108,fill:'transparent'},g);vbody(g,18,14,124,84);
-    tx(g,24,24,'◆ '+p.label,{'font-size':6.5,fill:'#556','font-weight':700});plab(g,64,36,'A');plab(g,96,36,'B');plab(g,80,88,'P');brass(g,56,98,'');brass(g,104,98,'');
+    tx(g,24,24,'◆ '+p.label,{'font-size':6.5,fill:'#556','font-weight':700});plab(g,64,36,'A');plab(g,96,36,'B');plab(g,80,88,'P');brass(g,56,98,'');tx(g,47,101,'R',{'font-size':7,'font-weight':700,fill:'#333','text-anchor':'end'});brass(g,104,98,'S');
     plab(g,9,44,'14');if(dbl)plab(g,151,44,'12');
-    const sq=isoSym(g,67,44,['X','S'],'pilot',dbl?'pilot':'spring');
+    const sq=isoSym(g,62,42,['X5','S5'],'pilot',dbl?'pilot':'spring');
     tx(g,80,70,'5/2-Way '+(dbl?'Double':'Single')+' Pneumatic Valve',{'font-size':5.5,'text-anchor':'middle',fill:'#666'});
     return {sq};},
   update(p,rt){const z=PST(p.id+'.14')==='P',y=dbl&&PST(p.id+'.12')==='P';if(dbl){if(z&&!y)rt.pos='a';else if(y&&!z)rt.pos='b';}else rt.pos=z?'a':'b';},
